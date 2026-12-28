@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light dark;
+  --surface-canvas: #f8fafb;
+  --surface-card: #ffffff;
+  --surface-subtle: #f1f5f7;
+  --border-hairline: #e2e8ee;
+  --border-strong: #cbd5df;
+  --ink-primary: #0d1520;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+  --brand: #0f766e;
+  --brand-hover: #0d625b;
+  --brand-soft: #f0fdfa;
+  --brand-border: #99f6e4;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+.dark {
+  color-scheme: dark;
+  --surface-canvas: #080d14;
+  --surface-card: #0f1622;
+  --surface-subtle: #151e2e;
+  --border-hairline: #1f2b3d;
+  --border-strong: #2d3e57;
+  --ink-primary: #f1f5f9;
+  --ink-secondary: #9fb0c7;
+  --ink-muted: #7688a3;
+  --brand: #2dd4bf;
+  --brand-hover: #14b8a6;
+  --brand-soft: rgba(45, 212, 191, 0.08);
+  --brand-border: rgba(45, 212, 191, 0.25);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  --color-canvas: var(--surface-canvas);
+  --color-card: var(--surface-card);
+  --color-subtle: var(--surface-subtle);
+  --color-hairline: var(--border-hairline);
+  --color-hairline-strong: var(--border-strong);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+}
+
+html {
+  scroll-behavior: smooth;
+  accent-color: var(--brand);
+}
+
+body {
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle architectural grid for hero sections */
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Accessible focus outline */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Visually hidden helper for screen readers */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Custom hairline range sliders for rubric weights */
+input[type="range"].rubric-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--border-hairline);
+  cursor: pointer;
+}
+
+input[type="range"].rubric-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  background: var(--brand);
+  border: 2px solid var(--surface-card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+input[type="range"].rubric-slider::-moz-range-thumb {
+  height: 16px;
+  width: 16px;
+  border-radius: 9999px;
+  background: var(--brand);
+  border: 2px solid var(--surface-card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes stepPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.animate-step-pulse {
+  animation: stepPulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-step-pulse {
+    animation: none;
+  }
+}
+
+/* Clean print layout for saving ATS analysis reports as PDF */
+@media print {
+  :root,
+  .dark {
+    color-scheme: light !important;
+    --surface-canvas: #ffffff !important;
+    --surface-card: #ffffff !important;
+    --surface-subtle: #f8fafc !important;
+    --border-hairline: #cbd5e1 !important;
+    --ink-primary: #0f172a !important;
+    --ink-secondary: #334155 !important;
+    --ink-muted: #64748b !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+  }
+}
