@@ -16,8 +16,11 @@ import {
 } from "lucide-react";
 import { useSignalATS } from "@/context/signal-ats-context";
 import { SAMPLE_RESUME_TEXT } from "@/lib/sample-data";
-import { cn, formatBytes } from "@/lib/utils";
-import { INPUT_LIMITS } from "@/lib/validation/schemas";
+import {
+  CLIENT_ACCEPT_ATTR,
+  uploadAndParseDocument,
+} from "@/lib/client/parse-upload";
+import { cn } from "@/lib/utils";
 
 export function IntakeColumn() {
   const router = useRouter();
@@ -42,24 +45,20 @@ export function IntakeColumn() {
     resetToDemo,
   } = useSignalATS();
 
-  const acceptFile = (file: File) => {
-    const lower = file.name.toLowerCase();
-    if (!lower.endsWith(".pdf") && !lower.endsWith(".docx")) {
-      setLocalError("Only .pdf and .docx resumes are supported.");
-      return;
-    }
-    if (file.size === 0) {
-      setLocalError("That file appears to be empty.");
-      return;
-    }
-    if (file.size > INPUT_LIMITS.MAX_FILE_SIZE_BYTES) {
-      setLocalError(`File exceeds 4 MB (${formatBytes(file.size)}).`);
-      return;
-    }
+  const acceptFile = async (file: File) => {
     setLocalError(null);
     clearError();
     setIntakeMode("upload");
-    setResumeFile(file);
+    try {
+      const parsed = await uploadAndParseDocument(file, "resume");
+      setResumeFile(file);
+      setResumeText(parsed.text);
+    } catch (err) {
+      setLocalError(
+        err instanceof Error ? err.message : "Could not parse this file. Try another format."
+      );
+      setResumeFile(null);
+    }
   };
 
   const handleAnalyze = async () => {
@@ -158,10 +157,10 @@ export function IntakeColumn() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept={CLIENT_ACCEPT_ATTR}
           onChange={(e) => {
             const picked = e.target.files?.[0];
-            if (picked) acceptFile(picked);
+            if (picked) void acceptFile(picked);
             e.target.value = "";
           }}
           className="visually-hidden"

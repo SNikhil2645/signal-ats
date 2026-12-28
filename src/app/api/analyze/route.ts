@@ -59,7 +59,20 @@ export async function POST(request: Request) {
     const pastedEntry = formData.get("resumeText");
 
     let resumeText = "";
-    let fileType: "pdf" | "docx" | "text" = "text";
+    let fileType:
+      | "pdf"
+      | "docx"
+      | "doc"
+      | "odt"
+      | "rtf"
+      | "txt"
+      | "md"
+      | "csv"
+      | "html"
+      | "png"
+      | "jpg"
+      | "webp"
+      | "text" = "text";
     let fileName: string | null = null;
     let wordCount = 0;
     let truncated = false;

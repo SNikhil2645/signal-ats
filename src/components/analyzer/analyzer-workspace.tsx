@@ -72,14 +72,20 @@ export function AnalyzerWorkspace() {
 
     let hasError = false;
 
-    if (intakeMode === "upload" && !resumeFile) {
-      setResumeError("Please upload a .pdf or .docx resume, or switch to Paste text.");
+    const hasExtractedText = resumeText.trim().length > 0;
+    if (intakeMode === "upload" && !resumeFile && !hasExtractedText) {
+      setResumeError("Please upload a document or image, or switch to Paste text.");
       hasError = true;
-    } else if (intakeMode === "paste") {
+    } else {
       const trimmed = resumeText.trim();
-      if (trimmed.length < INPUT_LIMITS.MIN_RESUME_CHARS || countWords(trimmed) < 20) {
+      if (!resumeFile && (trimmed.length < INPUT_LIMITS.MIN_RESUME_CHARS || countWords(trimmed) < 20)) {
         setResumeError(
-          `Please paste at least ${INPUT_LIMITS.MIN_RESUME_CHARS} characters (20+ words) of resume content.`
+          `Please provide at least ${INPUT_LIMITS.MIN_RESUME_CHARS} characters (20+ words) of resume content.`
+        );
+        hasError = true;
+      } else if (hasExtractedText && (trimmed.length < INPUT_LIMITS.MIN_RESUME_CHARS || countWords(trimmed) < 20)) {
+        setResumeError(
+          `Extracted resume text is shorter than ${INPUT_LIMITS.MIN_RESUME_CHARS} characters (20+ words). Edit or paste more content.`
         );
         hasError = true;
       }
@@ -95,9 +101,10 @@ export function AnalyzerWorkspace() {
 
     if (hasError) return;
 
+    // Prefer already-extracted/reviewed resumeText (avoids double OCR/parse!)
     const result = await runAnalysis({
-      file: intakeMode === "upload" ? resumeFile : null,
-      text: intakeMode === "paste" ? resumeText : "",
+      file: hasExtractedText ? null : resumeFile,
+      text: hasExtractedText ? resumeText : "",
       jd: jdTrimmed,
     });
 
@@ -194,9 +201,10 @@ export function AnalyzerWorkspace() {
           <div className="flex items-start gap-2.5 text-xs text-ink-secondary">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
             <p>
-              <strong className="font-semibold text-ink">Privacy first:</strong> Files are parsed
-              in memory and never saved to a database or localStorage. Extracted text is sent
-              server-side to the active AI provider only for analysis.
+              <strong className="font-semibold text-ink">Privacy first:</strong> Files and images
+              are processed in memory and never saved to a database or localStorage. Only extracted
+              text (or file/image bytes during OCR fallback) is sent server-side to the active AI
+              provider.
             </p>
           </div>
 

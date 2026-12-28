@@ -1,15 +1,26 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ClipboardPaste,
+  Eye,
+  EyeOff,
   FileCheck2,
-  FileText,
+  Image as ImageIcon,
+  Loader2,
   UploadCloud,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  CLIENT_ACCEPT_ATTR,
+  extractClipboardImages,
+  FORMAT_BADGE_LABELS,
+  isImageFile,
+  uploadAndParseDocument,
+  type ParsedDocumentResponse,
+} from "@/lib/client/parse-upload";
 import { SAMPLE_RESUME_TEXT } from "@/lib/sample-data";
 import { cn, countWords, formatBytes } from "@/lib/utils";
 import { INPUT_LIMITS } from "@/lib/validation/schemas";
@@ -28,8 +39,6 @@ interface ResumeDropzoneProps {
   disabled?: boolean;
 }
 
-const ACCEPTED_EXTENSIONS = [".pdf", ".docx"];
-
 export function ResumeDropzone({
   mode,
   onModeChange,
@@ -43,53 +52,106 @@ export function ResumeDropzone({
 }: ResumeDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [parseMeta, setParseMeta] = useState<ParsedDocumentResponse | null>(null);
+  const [showExtractedEditor, setShowExtractedEditor] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
 
-  const validateAndAcceptFile = (candidate: File) => {
-    const lowerName = candidate.name.toLowerCase();
-    const validExt = ACCEPTED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
-    if (!validExt) {
-      onErrorChange("Unsupported file type. Please choose a .pdf or .docx resume.");
-      return;
-    }
-    if (candidate.size === 0) {
-      onErrorChange("That file appears to be empty. Please select another resume.");
-      return;
-    }
-    if (candidate.size > INPUT_LIMITS.MAX_FILE_SIZE_BYTES) {
-      onErrorChange(
-        `File exceeds the 4 MB limit (${formatBytes(candidate.size)}). Please compress or export a smaller PDF/DOCX.`
-      );
-      return;
-    }
+  // Clean up object URL on replace or unmount
+  useEffect(() => {
+    return () => {
+      if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    };
+  }, [imagePreviewUrl]);
+
+  const processFile = async (candidate: File) => {
     onErrorChange(null);
-    onFileChange(candidate);
+    setParseMeta(null);
+    setIsExtracting(true);
+
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+      setImagePreviewUrl(null);
+    }
+
+    if (isImageFile(candidate)) {
+      setImagePreviewUrl(URL.createObjectURL(candidate));
+    }
+
+    try {
+      const parsed = await uploadAndParseDocument(candidate, "resume");
+      onFileChange(candidate);
+      onPastedTextChange(parsed.text);
+      setParseMeta(parsed);
+      setShowExtractedEditor(false);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Could not extract text from this file. Please try another format or paste text.";
+      onErrorChange(msg);
+      onFileChange(null);
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+        setImagePreviewUrl(null);
+      }
+    } finally {
+      setIsExtracting(false);
+    }
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    if (disabled) return;
+    if (disabled || isExtracting) return;
     const dropped = e.dataTransfer.files?.[0];
-    if (dropped) validateAndAcceptFile(dropped);
+    if (dropped) void processFile(dropped);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    if (disabled || isExtracting) return;
+    const images = extractClipboardImages(e.clipboardData);
+    if (images.length > 0 && images[0]) {
+      e.preventDefault();
+      onModeChange("upload");
+      void processFile(images[0]);
+    }
   };
 
   const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0];
-    if (picked) validateAndAcceptFile(picked);
+    if (picked) void processFile(picked);
     e.target.value = "";
+  };
+
+  const clearUploaded = () => {
+    onFileChange(null);
+    setParseMeta(null);
+    onPastedTextChange("");
+    setShowExtractedEditor(false);
+    onErrorChange(null);
+    if (imagePreviewUrl) {
+      URL.revokeObjectURL(imagePreviewUrl);
+      setImagePreviewUrl(null);
+    }
   };
 
   const wordCount = countWords(pastedText);
   const errorId = "resume-input-error";
 
   return (
-    <div className="glass-panel flex h-full flex-col rounded-2xl">
+    <div
+      onPaste={handlePaste}
+      className="glass-panel flex h-full flex-col rounded-2xl"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
         <div>
           <h2 className="font-display text-sm font-semibold text-ink">
             1. Your Resume <span className="text-rose-500" aria-hidden="true">*</span>
           </h2>
-          <p className="text-xs text-ink-muted">Upload a file or paste plain text</p>
+          <p className="text-xs text-ink-muted">
+            Upload doc/image, press Ctrl+V screenshot, or paste text
+          </p>
         </div>
 
         <div
@@ -109,7 +171,7 @@ export function ResumeDropzone({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
               mode === "upload"
-                ? "bg-card text-ink shadow-2xs"
+                ? "bg-brand-soft text-brand ring-1 ring-brand-border"
                 : "text-ink-muted hover:text-ink"
             )}
           >
@@ -128,7 +190,7 @@ export function ResumeDropzone({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
               mode === "paste"
-                ? "bg-card text-ink shadow-2xs"
+                ? "bg-brand-soft text-brand ring-1 ring-brand-border"
                 : "text-ink-muted hover:text-ink"
             )}
           >
@@ -146,15 +208,25 @@ export function ResumeDropzone({
               id="resume-file-input"
               name="resume"
               type="file"
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept={CLIENT_ACCEPT_ATTR}
               onChange={handleFilePick}
-              disabled={disabled}
+              disabled={disabled || isExtracting}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : "resume-file-help"}
               className="visually-hidden"
             />
 
-            {!file ? (
+            {isExtracting ? (
+              <div className="flex min-h-[240px] flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-brand-border bg-brand-soft/40 p-6 text-center">
+                <Loader2 className="h-7 w-7 animate-spin text-brand" aria-hidden="true" />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-ink">Extracting readable text…</p>
+                  <p className="text-xs text-ink-secondary">
+                    Running serverless in-memory parser with Gemini OCR fallback if needed
+                  </p>
+                </div>
+              </div>
+            ) : !file && !parseMeta ? (
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -163,23 +235,36 @@ export function ResumeDropzone({
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
                 className={cn(
-                  "flex flex-1 min-h-[240px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors",
+                  "flex min-h-[240px] flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors",
                   isDragging
-                    ? "border-teal-600 bg-brand-soft dark:border-teal-400"
+                    ? "border-brand bg-brand-soft"
                     : error
-                      ? "border-rose-400 bg-rose-500/5"
-                      : "border-hairline-strong bg-subtle/40 hover:border-teal-600/60 hover:bg-subtle/70 dark:hover:border-teal-400/60"
+                      ? "border-rose-400/70 bg-rose-500/5"
+                      : "border-hairline-strong bg-subtle/40 hover:border-brand/60 hover:bg-subtle/70"
                 )}
               >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-hairline bg-card text-teal-700 shadow-2xs dark:text-teal-400">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-brand-border bg-brand-soft text-brand">
                   <UploadCloud className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <p className="mt-4 text-sm font-medium text-ink">
-                  Drag and drop your resume here
+                  Drag &amp; drop a file, browse, or press <kbd className="rounded border border-hairline-strong bg-card px-1.5 py-0.5 font-mono text-[10px]">Ctrl+V</kbd>
                 </p>
                 <p id="resume-file-help" className="mt-1 text-xs text-ink-muted">
-                  Supports text-based <strong>.pdf</strong> and <strong>.docx</strong> up to 4 MB
+                  Documents &amp; screenshots up to 4 MB (large images auto-compress)
                 </p>
+
+                {/* Supported Format Badges */}
+                <div className="mt-3 flex max-w-sm flex-wrap justify-center gap-1">
+                  {FORMAT_BADGE_LABELS.map((fmt) => (
+                    <span
+                      key={fmt}
+                      className="rounded border border-hairline bg-card/70 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-ink-secondary"
+                    >
+                      {fmt}
+                    </span>
+                  ))}
+                </div>
+
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                   <Button
                     type="button"
@@ -206,52 +291,119 @@ export function ResumeDropzone({
                 </div>
               </div>
             ) : (
-              <div className="flex flex-1 min-h-[240px] flex-col items-center justify-center gap-4 rounded-xl border border-brand-border bg-brand-soft/60 p-6 text-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-xs dark:bg-teal-400 dark:text-slate-950">
-                  <FileCheck2 className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <div className="max-w-full space-y-1">
-                  <p className="truncate text-sm font-semibold text-ink" title={file.name}>
-                    {file.name}
-                  </p>
-                  <div className="flex items-center justify-center gap-2 text-xs text-ink-secondary">
-                    <span className="inline-flex items-center gap-1 font-mono uppercase">
-                      <FileText className="h-3 w-3" aria-hidden="true" />
-                      {file.name.split(".").pop()}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono">{formatBytes(file.size)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                      Ready to parse
-                    </span>
+              <div className="flex flex-1 flex-col gap-3 rounded-xl border border-brand-border bg-brand-soft/45 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {imagePreviewUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={imagePreviewUrl}
+                        alt="Uploaded resume preview"
+                        className="h-12 w-12 shrink-0 rounded-lg border border-hairline object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-400 text-slate-950">
+                        {file && isImageFile(file) ? (
+                          <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                        ) : (
+                          <FileCheck2 className="h-5 w-5" aria-hidden="true" />
+                        )}
+                      </span>
+                    )}
+
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-ink">
+                        {file?.name ?? parseMeta?.fileName ?? "Extracted resume"}
+                      </p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-ink-secondary">
+                        <span className="uppercase text-brand">
+                          {parseMeta?.fileType ?? file?.name.split(".").pop()}
+                        </span>
+                        {file && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{formatBytes(file.size)}</span>
+                          </>
+                        )}
+                        {parseMeta && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-emerald-400">
+                              {parseMeta.method} · {(parseMeta.elapsedMs / 1000).toFixed(2)}s
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{parseMeta.wordCount} words</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={disabled}
+                      onClick={() => inputRef.current?.click()}
+                    >
+                      Replace
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={disabled}
+                      onClick={clearUploaded}
+                      className="text-rose-400 hover:bg-rose-500/10"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button
+
+                {/* Preview / Edit Extracted Text Toggle */}
+                <div className="flex items-center justify-between border-t border-hairline pt-2.5">
+                  <button
                     type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={disabled}
-                    onClick={() => inputRef.current?.click()}
+                    onClick={() => setShowExtractedEditor((v) => !v)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline cursor-pointer"
                   >
-                    Replace file
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={disabled}
-                    onClick={() => {
-                      onFileChange(null);
-                      onErrorChange(null);
-                    }}
-                    className="text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    Remove
-                  </Button>
+                    {showExtractedEditor ? (
+                      <>
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Hide extracted text</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Preview / Edit Extracted Text</span>
+                      </>
+                    )}
+                  </button>
+                  {parseMeta?.truncated && (
+                    <span className="font-mono text-[10px] text-amber-400">
+                      Truncated to 25k chars
+                    </span>
+                  )}
                 </div>
+
+                {showExtractedEditor ? (
+                  <textarea
+                    value={pastedText}
+                    onChange={(e) => onPastedTextChange(e.target.value)}
+                    rows={8}
+                    maxLength={INPUT_LIMITS.MAX_RESUME_CHARS}
+                    aria-label="Preview and edit extracted resume text"
+                    className="w-full resize-y rounded-xl border border-hairline-strong bg-card px-3 py-2.5 text-xs leading-relaxed text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
+                  />
+                ) : (
+                  pastedText && (
+                    <p className="line-clamp-4 rounded-lg border border-hairline bg-card/60 px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-secondary">
+                      {pastedText.slice(0, 420)}
+                    </p>
+                  )
+                )}
               </div>
             )}
           </>
@@ -268,7 +420,7 @@ export function ResumeDropzone({
                   onPastedTextChange(SAMPLE_RESUME_TEXT);
                   onErrorChange(null);
                 }}
-                className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-400 cursor-pointer disabled:opacity-50"
+                className="text-xs font-medium text-brand hover:underline cursor-pointer disabled:opacity-50"
               >
                 Insert sample resume
               </button>
@@ -292,7 +444,10 @@ export function ResumeDropzone({
                 error ? "border-rose-400" : "border-hairline-strong"
               )}
             />
-            <div id="resume-paste-meta" className="flex items-center justify-between text-[11px] text-ink-muted font-mono tabular-nums">
+            <div
+              id="resume-paste-meta"
+              className="flex items-center justify-between font-mono text-[11px] text-ink-muted tabular-nums"
+            >
               <span>{wordCount} words</span>
               <span>
                 {pastedText.length.toLocaleString()} / {INPUT_LIMITS.MAX_RESUME_CHARS.toLocaleString()} chars

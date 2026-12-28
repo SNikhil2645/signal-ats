@@ -19,7 +19,7 @@ const FEEDBACK_JSON_SCHEMA = buildJsonSchema(feedbackResultSchema);
 export interface AnalyzeResumeInput {
   resumeText: string;
   jobDescription: string;
-  fileType: "pdf" | "docx" | "text";
+  fileType: AnalysisResult["meta"]["fileType"];
   fileName: string | null;
   wordCount: number;
   truncated?: boolean;

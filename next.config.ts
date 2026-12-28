@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["pdfjs-dist", "mammoth"],
+  serverExternalPackages: ["unpdf", "mammoth", "word-extractor", "jszip"],
   poweredByHeader: false,
   reactStrictMode: true,
   headers: async () => [

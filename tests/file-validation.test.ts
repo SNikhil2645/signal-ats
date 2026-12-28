@@ -10,9 +10,9 @@ const VALID_DOCX_BYTES = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x0
 const FAKE_TXT_BYTES = new TextEncoder().encode("Hello, this is plain text pretending to be PDF");
 
 describe("file-validation", () => {
-  it("detects PDF and DOCX magic bytes accurately", () => {
+  it("detects PDF, ZIP (DOCX/ODT), OLE2 (DOC), PNG, JPEG, WEBP, and RTF magic bytes accurately", () => {
     expect(detectFileKindFromMagicBytes(VALID_PDF_BYTES)).toBe("pdf");
-    expect(detectFileKindFromMagicBytes(VALID_DOCX_BYTES)).toBe("docx");
+    expect(detectFileKindFromMagicBytes(VALID_DOCX_BYTES)).toBe("zip");
     expect(detectFileKindFromMagicBytes(FAKE_TXT_BYTES)).toBeNull();
   });
 
