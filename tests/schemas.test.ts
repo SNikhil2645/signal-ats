@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { normalizeSchemaForGemini } from "@/lib/ai/gemini";
 import { buildJsonSchema, extractJsonString } from "@/lib/ai/json-schema";
 import { SAMPLE_SCENARIOS } from "@/lib/sample-data";
 import { sanitizeForPrompt, wrapUntrustedBlock } from "@/lib/security/sanitize";
@@ -53,5 +54,14 @@ describe("schemas & sanitization", () => {
     invalid.overallScore = 150;
     const parsed = analysisResultSchema.safeParse(invalid);
     expect(parsed.success).toBe(false);
+  });
+
+  it("normalizes nullable union type arrays for Gemini responseJsonSchema compatibility", () => {
+    const raw = buildJsonSchema(extractionResultSchema);
+    const normalized = normalizeSchemaForGemini(raw) as Record<string, unknown>;
+    const serialized = JSON.stringify(normalized);
+    expect(serialized).not.toContain('"type":["');
+    expect(serialized).not.toContain('"$schema"');
+    expect(serialized).toContain('"anyOf"');
   });
 });

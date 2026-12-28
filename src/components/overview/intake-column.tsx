@@ -18,6 +18,7 @@ import { useSignalATS } from "@/context/signal-ats-context";
 import { SAMPLE_RESUME_TEXT } from "@/lib/sample-data";
 import {
   CLIENT_ACCEPT_ATTR,
+  extractClipboardImages,
   uploadAndParseDocument,
 } from "@/lib/client/parse-upload";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ export function IntakeColumn() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [isParsingFile, setIsParsingFile] = useState(false);
 
   const {
     resumeFile,
@@ -49,6 +51,7 @@ export function IntakeColumn() {
     setLocalError(null);
     clearError();
     setIntakeMode("upload");
+    setIsParsingFile(true);
     try {
       const parsed = await uploadAndParseDocument(file, "resume");
       setResumeFile(file);
@@ -58,16 +61,24 @@ export function IntakeColumn() {
         err instanceof Error ? err.message : "Could not parse this file. Try another format."
       );
       setResumeFile(null);
+      setResumeText("");
+    } finally {
+      setIsParsingFile(false);
     }
   };
 
   const handleAnalyze = async () => {
     setLocalError(null);
-    if (!resumeFile && resumeText.trim().length === 0) {
+    const hasExtracted = resumeText.trim().length > 0;
+    if (!resumeFile && !hasExtracted) {
       router.push("/analyze");
       return;
     }
-    const res = await runAnalysis();
+    // Reuse extracted resumeText to avoid double parsing/OCR!
+    const res = await runAnalysis({
+      file: hasExtracted ? null : resumeFile,
+      text: hasExtracted ? resumeText : "",
+    });
     if (res) {
       router.push("/analyze");
     }
@@ -124,7 +135,16 @@ export function IntakeColumn() {
       </div>
 
       {/* Document Intake Glass Card */}
-      <div className="glass-panel rounded-2xl p-4 sm:p-5">
+      <div
+        onPaste={(e) => {
+          const images = extractClipboardImages(e.clipboardData);
+          if (images[0]) {
+            e.preventDefault();
+            void acceptFile(images[0]);
+          }
+        }}
+        className="glass-panel rounded-2xl p-4 sm:p-5"
+      >
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-ink-muted">
             Document Intake
@@ -209,11 +229,13 @@ export function IntakeColumn() {
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-ink">{displayName}</p>
                   <p className="mt-0.5 font-mono text-[10px] text-emerald-500 dark:text-emerald-300">
-                    {parseStatus === "analyzing"
-                      ? "Parsing in memory…"
-                      : `Memory-parsed${elapsedSec ? ` · ${elapsedSec}s` : ""}${
-                          isDemoMode && !resumeFile ? " · demo" : ""
-                        }`}
+                    {isParsingFile
+                      ? "Extracting text in memory…"
+                      : parseStatus === "analyzing"
+                        ? "Analyzing with AI…"
+                        : `Memory-parsed${elapsedSec ? ` · ${elapsedSec}s` : ""}${
+                            isDemoMode && !resumeFile ? " · demo" : ""
+                          }`}
                   </p>
                 </div>
               </div>
@@ -224,6 +246,7 @@ export function IntakeColumn() {
                   onClick={(e) => {
                     e.stopPropagation();
                     setResumeFile(null);
+                    setResumeText("");
                   }}
                   aria-label="Remove uploaded file"
                   className="rounded-md p-1 text-ink-muted hover:bg-subtle hover:text-ink"

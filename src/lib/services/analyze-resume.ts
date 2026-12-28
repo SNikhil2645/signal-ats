@@ -42,7 +42,7 @@ export async function analyzeResumePipeline(
       jobDescription: input.jobDescription,
     }),
     temperature: 0,
-    maxOutputTokens: 4096,
+    maxOutputTokens: 8192,
   });
 
   // Stage 2: Pure TypeScript deterministic ATS scoring
@@ -66,7 +66,7 @@ export async function analyzeResumePipeline(
       partialSkills: score.skills.partial,
     }),
     temperature: 0.2,
-    maxOutputTokens: 3072,
+    maxOutputTokens: 4096,
   });
 
   // Compute transparent parse confidence indicator

@@ -56,9 +56,13 @@ export function JobDescriptionInput({
   const [screenshots, setScreenshots] = useState<JdScreenshotChip[]>([]);
 
   const screenshotsRef = useRef<JdScreenshotChip[]>([]);
+  const valueRef = useRef<string>(value);
   useEffect(() => {
     screenshotsRef.current = screenshots;
   }, [screenshots]);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
 
   // Revoke any remaining temporary object URLs on unmount
   useEffect(() => {
@@ -70,11 +74,15 @@ export function JobDescriptionInput({
   }, []);
 
   const appendExtractedText = (newText: string, truncated?: boolean) => {
-    const combined = value.trim() ? `${value.trim()}\n\n${newText.trim()}` : newText.trim();
+    const current = valueRef.current;
+    const combined = current.trim() ? `${current.trim()}\n\n${newText.trim()}` : newText.trim();
     if (combined.length > INPUT_LIMITS.MAX_JOB_DESCRIPTION_CHARS) {
-      onChange(combined.slice(0, INPUT_LIMITS.MAX_JOB_DESCRIPTION_CHARS));
+      const sliced = combined.slice(0, INPUT_LIMITS.MAX_JOB_DESCRIPTION_CHARS);
+      valueRef.current = sliced;
+      onChange(sliced);
       setTruncatedWarning(true);
     } else {
+      valueRef.current = combined;
       onChange(combined);
       setTruncatedWarning(Boolean(truncated));
     }
@@ -161,12 +169,12 @@ export function JobDescriptionInput({
       if (target) {
         URL.revokeObjectURL(target.url);
         const remaining = prev.filter((s) => s.id !== id);
-        // Remove its extracted text chunk cleanly if still present verbatim
-        if (target.extractedText && value.includes(target.extractedText)) {
-          const updated = value
+        if (target.extractedText && valueRef.current.includes(target.extractedText)) {
+          const updated = valueRef.current
             .replace(target.extractedText, "")
             .replace(/\n{3,}/g, "\n\n")
             .trim();
+          valueRef.current = updated;
           onChange(updated);
         }
         return remaining;

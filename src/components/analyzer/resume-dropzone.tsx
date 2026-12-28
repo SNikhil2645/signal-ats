@@ -325,7 +325,7 @@ export function ResumeDropzone({
                             <span>{formatBytes(file.size)}</span>
                           </>
                         )}
-                        {parseMeta && (
+                        {parseMeta ? (
                           <>
                             <span aria-hidden="true">·</span>
                             <span className="text-emerald-400">
@@ -334,6 +334,13 @@ export function ResumeDropzone({
                             <span aria-hidden="true">·</span>
                             <span>{parseMeta.wordCount} words</span>
                           </>
+                        ) : (
+                          wordCount > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{wordCount} words extracted</span>
+                            </>
+                          )
                         )}
                       </div>
                     </div>
