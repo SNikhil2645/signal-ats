@@ -86,7 +86,7 @@ No code changes are required. Set these environment variables in `.env.local` or
 ```env
 AI_PROVIDER=gemini
 GEMINI_API_KEY=your_server_side_api_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Deploy to **Vercel**:
@@ -105,7 +105,7 @@ Deploy to **Vercel**:
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Local Ollama server URL |
 | `OLLAMA_MODEL` | `llama3.2:1b` | Local Ollama model name |
 | `GEMINI_API_KEY` | — | Server-only Google Gemini API key |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model ID |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID |
 | `MAX_FILE_SIZE_BYTES` | `4194304` | Max upload size (4 MB) |
 | `REQUEST_TIMEOUT_MS` | `60000` | Upstream LLM timeout (ms) |
 | `RATE_LIMIT_MAX_REQUESTS` | `10` | Per-IP request limit per window |

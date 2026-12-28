@@ -428,7 +428,7 @@ OLLAMA_MODEL=llama3.1:8b
 
 # Production Deployment (Google Gemini API)
 # GEMINI_API_KEY=your_server_side_api_key_here
-# GEMINI_MODEL=gemini-2.5-flash
+# GEMINI_MODEL=gemini-3.5-flash-lite
 
 # Optional Guards (sensible defaults in code)
 MAX_FILE_SIZE_BYTES=4194304
@@ -482,13 +482,13 @@ npm run build
 
 1. **Local Verification:** Complete and test full app with `AI_PROVIDER=ollama`.
 2. **GitHub Repository:** Ensure `.env.local` is ignored, `.env.example` is present, and `README.md` includes setup instructions, architecture diagram, and screenshots.
-3. **Google Gemini API Setup:** Generate an API key in Google AI Studio and select a fast free-tier Flash model (e.g., `gemini-2.5-flash`). Note free-tier rate limits (RPM/RPD) and avoid sending sensitive personal data during demos.
+3. **Google Gemini API Setup:** Generate an API key in Google AI Studio and select a fast free-tier Flash model (e.g., `gemini-3.5-flash-lite`). Note free-tier rate limits (RPM/RPD) and avoid sending sensitive personal data during demos.
 4. **Vercel Deployment (Hobby Free Tier):**
    - Import the GitHub repo in Vercel.
    - Configure environment variables:
      - `AI_PROVIDER=gemini`
      - `GEMINI_API_KEY=<secret>`
-     - `GEMINI_MODEL=gemini-2.5-flash`
+     - `GEMINI_MODEL=gemini-3.5-flash-lite`
    - Ensure `/api/analyze` exports:
      ```ts
      export const runtime = "nodejs";
