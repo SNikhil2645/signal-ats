@@ -44,7 +44,7 @@ export function ProgressStepper() {
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto max-w-2xl rounded-2xl border border-hairline bg-card p-6 sm:p-8"
+      className="glass-panel mx-auto max-w-2xl rounded-2xl p-6 sm:p-8"
     >
       <div className="flex items-center gap-3 border-b border-hairline pb-5">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-teal-700 dark:text-teal-400">

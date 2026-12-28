@@ -5,67 +5,49 @@ import { Moon, Sun } from "lucide-react";
 
 const STORAGE_KEY = "signalats-theme";
 
-function applyTheme(stored: "light" | "dark" | null) {
+function applyTheme(theme: "dark" | "light") {
   const meta = document.querySelector('meta[name="color-scheme"]');
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const shouldBeDark = stored === "dark" || (stored === null && systemDark);
-
   if (meta) {
-    meta.setAttribute("content", stored ?? "light dark");
+    meta.setAttribute("content", theme);
   }
-  document.documentElement.classList.toggle("dark", shouldBeDark);
+  document.documentElement.classList.toggle("dark", theme === "dark");
 }
 
 export function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
     const sync = () => {
-      let stored: "light" | "dark" | null = null;
+      let stored: string | null = null;
       try {
-        const value = localStorage.getItem(STORAGE_KEY);
-        if (value === "light" || value === "dark") stored = value;
+        stored = localStorage.getItem(STORAGE_KEY);
       } catch {
         stored = null;
       }
-      applyTheme(stored);
-      setIsDark(document.documentElement.classList.contains("dark"));
+      const next: "dark" | "light" = stored === "light" ? "light" : "dark";
+      applyTheme(next);
+      setIsDark(next === "dark");
     };
-
     sync();
 
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onSystemChange = () => sync();
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY) sync();
     };
-
-    mq.addEventListener("change", onSystemChange);
     window.addEventListener("storage", onStorage);
-    return () => {
-      mq.removeEventListener("change", onSystemChange);
-      window.removeEventListener("storage", onStorage);
-    };
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const toggle = () => {
-    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const currentlyDark = document.documentElement.classList.contains("dark");
-    const target: "light" | "dark" = currentlyDark ? "light" : "dark";
-    const targetMatchesSystem = (target === "dark") === systemDark;
-
+    const next: "dark" | "light" = document.documentElement.classList.contains("dark")
+      ? "light"
+      : "dark";
     try {
-      if (targetMatchesSystem) {
-        localStorage.removeItem(STORAGE_KEY);
-      } else {
-        localStorage.setItem(STORAGE_KEY, target);
-      }
+      localStorage.setItem(STORAGE_KEY, next);
     } catch {
-      // Ignore storage errors (e.g., restricted private mode)
+      // Ignore storage restrictions
     }
-
-    applyTheme(targetMatchesSystem ? null : target);
-    setIsDark(target === "dark");
+    applyTheme(next);
+    setIsDark(next === "dark");
   };
 
   return (
@@ -74,12 +56,12 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-hairline bg-card text-ink-secondary transition-colors hover:bg-subtle hover:text-ink cursor-pointer"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-hairline bg-subtle text-ink-secondary transition-colors hover:border-hairline-strong hover:text-ink cursor-pointer"
     >
       {isDark ? (
-        <Sun className="h-4 w-4" aria-hidden="true" />
+        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
       ) : (
-        <Moon className="h-4 w-4" aria-hidden="true" />
+        <Moon className="h-3.5 w-3.5" aria-hidden="true" />
       )}
     </button>
   );

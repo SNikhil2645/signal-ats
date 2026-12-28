@@ -122,12 +122,14 @@ export async function analyzeResumePipeline(
     },
     jobSummary: {
       roleTitle: extraction.jobDescription.roleTitle || "Target Role",
+      companyName: extraction.jobDescription.companyName ?? null,
       seniorityLevel: extraction.jobDescription.seniorityLevel,
       minYearsExperience: extraction.jobDescription.minYearsExperience,
       educationRequirement: extraction.jobDescription.educationRequirement,
       keyResponsibilities: extraction.jobDescription.responsibilities.slice(0, 8),
     },
     feedback,
+    extraction,
   };
 
   return analysisResultSchema.parse(result);

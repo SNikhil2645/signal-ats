@@ -2,15 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "rounded-2xl border border-hairline bg-card shadow-[0_1px_2px_rgba(13,21,32,0.03)] dark:shadow-none",
-        className
-      )}
-      {...props}
-    />
-  );
+  return <div className={cn("glass-panel rounded-2xl", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -10,9 +11,11 @@ import {
   Printer,
   RotateCcw,
   SlidersHorizontal,
+  Wand2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { useSignalATS } from "@/context/signal-ats-context";
 import { buildMarkdownReport, downloadJsonFile } from "@/lib/export-report";
 import { SAMPLE_SCENARIOS } from "@/lib/sample-data";
 import {
@@ -22,7 +25,6 @@ import {
 } from "@/lib/scoring/weights";
 import { cn, formatDateTime, formatDuration } from "@/lib/utils";
 import type { AnalysisResult } from "@/lib/validation/schemas";
-import type { ScoringWeights } from "@/types/analysis";
 import { AlignmentSummary } from "./alignment-summary";
 import { BreakdownChart } from "./breakdown-chart";
 import { KeywordCoverage } from "./keyword-coverage";
@@ -43,8 +45,8 @@ export function ResultsDashboard({
   activeDemoId = null,
   onSelectDemo,
 }: ResultsDashboardProps) {
+  const { weights, setWeights, resetWeights } = useSignalATS();
   const [weightsOpen, setWeightsOpen] = useState(false);
-  const [weights, setWeights] = useState<ScoringWeights>({ ...DEFAULT_SCORING_WEIGHTS });
   const [copiedMd, setCopiedMd] = useState(false);
 
   const recalculated = useMemo(
@@ -142,7 +144,7 @@ export function ResultsDashboard({
       )}
 
       {/* Hero Summary Row */}
-      <div className="print-break-avoid rounded-2xl border border-hairline bg-card p-6 sm:p-8">
+      <div className="glass-panel print-break-avoid rounded-2xl p-6 sm:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
             <ScoreGauge
@@ -200,8 +202,15 @@ export function ResultsDashboard({
           </div>
 
           {/* Action Toolbar */}
-          <div className="no-print flex flex-wrap gap-2 lg:flex-col lg:items-stretch lg:min-w-[175px]">
-            <Button variant="primary" size="sm" onClick={onReset}>
+          <div className="no-print flex flex-wrap gap-2 lg:flex-col lg:items-stretch lg:min-w-[190px]">
+            <Link
+              href="/tailor"
+              className={buttonClasses({ variant: "primary", size: "sm", className: "w-full" })}
+            >
+              <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Tailor &amp; Export PDF</span>
+            </Link>
+            <Button variant="secondary" size="sm" onClick={onReset}>
               <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Analyze Another</span>
             </Button>
@@ -272,11 +281,7 @@ export function ResultsDashboard({
                 </p>
               </div>
               {isCustomWeights && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setWeights({ ...DEFAULT_SCORING_WEIGHTS })}
-                >
+                <Button variant="ghost" size="sm" onClick={resetWeights}>
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Reset defaults</span>
                 </Button>

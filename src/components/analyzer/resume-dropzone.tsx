@@ -83,7 +83,7 @@ export function ResumeDropzone({
   const errorId = "resume-input-error";
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-hairline bg-card">
+    <div className="glass-panel flex h-full flex-col rounded-2xl">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
         <div>
           <h2 className="font-display text-sm font-semibold text-ink">

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { CommandPalette } from "@/components/layout/command-palette";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
+import { SignalATSProvider } from "@/context/signal-ats-context";
 import "./globals.css";
 
 const inter = Inter({
@@ -26,30 +28,23 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "SignalATS — Explainable AI Resume Analyzer",
+    default: "SignalATS — Explainable AI Resume Analyzer & Tailor Suite",
     template: "%s | SignalATS",
   },
   description:
-    "Parse PDF or DOCX resumes, score alignment against target job descriptions with a deterministic weighted rubric, and get truthful, evidence-grounded improvement advice.",
-  keywords: [
-    "ATS resume analyzer",
-    "AI resume checker",
-    "deterministic scoring",
-    "Ollama",
-    "Gemini API",
-    "Next.js",
-  ],
+    "Parse PDF or DOCX resumes in memory, score alignment with a transparent weighted TypeScript engine, tailor truthfully to target roles, and export selectable ATS-compliant vector PDFs.",
 };
 
 export const viewport: Viewport = {
-  colorScheme: "light dark",
+  colorScheme: "dark light",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafb" },
-    { media: "(prefers-color-scheme: dark)", color: "#080d14" },
+    { media: "(prefers-color-scheme: dark)", color: "#060b10" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f6f8" },
   ],
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("signalats-theme");var m=document.querySelector('meta[name="color-scheme"]');var d=s==="dark"||(s!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(m){m.content=s==="dark"?"dark":s==="light"?"light":"light dark";}document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
+// Default to dark spatial glassmorphic mode unless the user explicitly saved "light"
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("signalats-theme");var m=document.querySelector('meta[name="color-scheme"]');var d=s!=="light";if(m){m.content=d?"dark":"light";}document.documentElement.classList.toggle("dark",d);}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 export default function RootLayout({
   children,
@@ -60,24 +55,33 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${jakarta.variable} ${jetbrains.variable}`}
+      className={`${inter.variable} ${jakarta.variable} ${jetbrains.variable} dark`}
     >
       <head>
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="dark" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh flex flex-col bg-canvas text-ink antialiased selection:bg-brand-soft selection:text-brand">
+      <body className="relative flex min-h-dvh flex-col text-ink antialiased selection:bg-teal-400/20 selection:text-teal-200">
+        <div className="spatial-backdrop" aria-hidden="true" />
+        <div className="spatial-noise" aria-hidden="true" />
+
         <a
           href="#main-content"
           className="visually-hidden focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-lg focus:ring-2 focus:ring-brand"
         >
           Skip to main content
         </a>
-        <Navbar />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
-        <Footer />
+
+        <SignalATSProvider>
+          <div className="relative z-10 flex min-h-dvh flex-col">
+            <Navbar />
+            <main id="main-content" className="flex-1">
+              {children}
+            </main>
+            <Footer />
+            <CommandPalette />
+          </div>
+        </SignalATSProvider>
       </body>
     </html>
   );
